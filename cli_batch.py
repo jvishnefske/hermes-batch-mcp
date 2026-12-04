@@ -18,21 +18,16 @@ POLL_INTERVAL = 2.0
 POLL_TIMEOUT = 3600
 
 
-def add_parser(subparsers):
-    p = subparsers.add_parser(
-        "batch",
-        help="Submit a prompt via Anthropic Batch API (50%% off, MCP tools)",
-    )
-    p.add_argument("prompt", nargs="?", default=None, help="Prompt text (use - for stdin)")
-    p.add_argument("--model", "-m", default=DEFAULT_MODEL, help=f"Model (default: {DEFAULT_MODEL})")
-    p.add_argument("--system", "-s", default=None, help="System prompt")
-    p.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
-    p.add_argument("--mcp-url", default=DEFAULT_MCP_URL,
-                    help=f"MCP server URL (default: {DEFAULT_MCP_URL})")
-    p.add_argument("--no-mcp", action="store_true", help="Disable MCP tools (plain batch)")
-    p.add_argument("--poll", metavar="BATCH_ID", help="Resume polling an existing batch")
-    p.add_argument("--json", action="store_true", help="Print raw JSON result")
-    return p
+def setup_batch_cli(parser) -> None:
+    parser.add_argument("prompt", nargs="?", default=None, help="Prompt text (use - for stdin)")
+    parser.add_argument("--model", "-m", default=DEFAULT_MODEL, help=f"Model (default: {DEFAULT_MODEL})")
+    parser.add_argument("--system", "-s", default=None, help="System prompt")
+    parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
+    parser.add_argument("--mcp-url", default=DEFAULT_MCP_URL,
+                        help=f"MCP server URL (default: {DEFAULT_MCP_URL})")
+    parser.add_argument("--no-mcp", action="store_true", help="Disable MCP tools (plain batch)")
+    parser.add_argument("--poll", metavar="BATCH_ID", help="Resume polling an existing batch")
+    parser.add_argument("--json", action="store_true", help="Print raw JSON result")
 
 
 def _load_api_key() -> str:
@@ -145,7 +140,7 @@ def _extract_text(result: dict) -> str:
     return f"[batch error: {json.dumps(error)}]"
 
 
-def run(args):
+def handle_batch_cli(args):
     key = _load_api_key()
 
     if args.poll:

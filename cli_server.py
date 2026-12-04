@@ -3,16 +3,11 @@
 from __future__ import annotations
 
 
-def add_parser(subparsers):
-    p = subparsers.add_parser(
-        "batch-server",
-        help="Start the MCP tool server for Anthropic Batch API callbacks",
-    )
-    p.add_argument("--host", default="127.0.0.1", help="Bind address (default 127.0.0.1)")
-    p.add_argument("--port", type=int, default=8417, help="Port (default 8417)")
-    return p
+def setup_server_cli(parser) -> None:
+    parser.add_argument("--host", default="127.0.0.1", help="Bind address (default 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=8417, help="Port (default 8417)")
 
 
-def run(args):
+def handle_server_cli(args) -> None:
     from .server import run_server
     run_server(host=args.host, port=args.port)
