@@ -1,0 +1,15 @@
+name: hermes-batch-mcp
+label: Batch MCP
+kind: standalone
+version: 0.1.0
+author: jvishnefske
+homepage: https://github.com/jvishnefske/hermes-batch-mcp
+description: >
+  Run prompts through Anthropic's Message Batches API at 50% off with
+  server-side MCP callback to Hermes tools. `hermes batch-server` starts
+  the MCP tool server; `hermes batch "prompt"` submits via the Batch API.
+requires_hermes: ">=0.22.0"
+python_dependencies:
+  - "mcp[server]>=1.0.0"
+provides_tools: []
+provides_hooks: []
