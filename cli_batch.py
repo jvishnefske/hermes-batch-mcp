@@ -19,14 +19,25 @@ POLL_TIMEOUT = 3600
 
 
 def setup_batch_cli(parser) -> None:
-    parser.add_argument("prompt", nargs="?", default=None, help="Prompt text (use - for stdin)")
-    parser.add_argument("--model", "-m", default=DEFAULT_MODEL, help=f"Model (default: {DEFAULT_MODEL})")
+    parser.add_argument(
+        "prompt", nargs="?", default=None, help="Prompt text (use - for stdin)"
+    )
+    parser.add_argument(
+        "--model", "-m", default=DEFAULT_MODEL, help=f"Model (default: {DEFAULT_MODEL})"
+    )
     parser.add_argument("--system", "-s", default=None, help="System prompt")
     parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
-    parser.add_argument("--mcp-url", default=DEFAULT_MCP_URL,
-                        help=f"MCP server URL (default: {DEFAULT_MCP_URL})")
-    parser.add_argument("--no-mcp", action="store_true", help="Disable MCP tools (plain batch)")
-    parser.add_argument("--poll", metavar="BATCH_ID", help="Resume polling an existing batch")
+    parser.add_argument(
+        "--mcp-url",
+        default=DEFAULT_MCP_URL,
+        help=f"MCP server URL (default: {DEFAULT_MCP_URL})",
+    )
+    parser.add_argument(
+        "--no-mcp", action="store_true", help="Disable MCP tools (plain batch)"
+    )
+    parser.add_argument(
+        "--poll", metavar="BATCH_ID", help="Resume polling an existing batch"
+    )
     parser.add_argument("--json", action="store_true", help="Print raw JSON result")
 
 
@@ -45,8 +56,13 @@ def _load_api_key() -> str:
     sys.exit(1)
 
 
-def _api(method: str, path: str, key: str, body: dict | None = None,
-         betas: list[str] | None = None) -> dict:
+def _api(
+    method: str,
+    path: str,
+    key: str,
+    body: dict | None = None,
+    betas: list[str] | None = None,
+) -> dict:
     url = f"{API_BASE}{path}"
     data = json.dumps(body).encode() if body else None
     req = urllib.request.Request(url, data=data, method=method)
@@ -59,9 +75,14 @@ def _api(method: str, path: str, key: str, body: dict | None = None,
         return json.loads(resp.read().decode())
 
 
-def _create_batch(key: str, model: str, messages: list[dict],
-                  system: str | None, max_tokens: int,
-                  mcp_url: str | None) -> str:
+def _create_batch(
+    key: str,
+    model: str,
+    messages: list[dict],
+    system: str | None,
+    max_tokens: int,
+    mcp_url: str | None,
+) -> str:
     params: dict = {
         "model": model,
         "max_tokens": max_tokens,
@@ -83,11 +104,7 @@ def _create_batch(key: str, model: str, messages: list[dict],
         ]
         betas.append("mcp-client-2025-04-04")
 
-    body = {
-        "requests": [
-            {"custom_id": "hermes-0", "params": params}
-        ]
-    }
+    body = {"requests": [{"custom_id": "hermes-0", "params": params}]}
     result = _api("POST", "/v1/messages/batches", key, body, betas=betas or None)
     return result["id"]
 
@@ -103,7 +120,9 @@ def _poll(key: str, batch_id: str, timeout: float = POLL_TIMEOUT) -> dict:
             f" (processing={counts.get('processing', 0)},"
             f" succeeded={counts.get('succeeded', 0)},"
             f" errored={counts.get('errored', 0)})",
-            end="", file=sys.stderr, flush=True,
+            end="",
+            file=sys.stderr,
+            flush=True,
         )
         if status == "ended":
             print(file=sys.stderr)
@@ -164,11 +183,14 @@ def handle_batch_cli(args):
 
     mcp_url = None if args.no_mcp else args.mcp_url
     mcp_label = f", MCP → {mcp_url}" if mcp_url else ", no MCP"
-    print(f"submitting to Anthropic Batch API ({args.model}, 50% off{mcp_label})...",
-          file=sys.stderr)
+    print(
+        f"submitting to Anthropic Batch API ({args.model}, 50% off{mcp_label})...",
+        file=sys.stderr,
+    )
 
     batch_id = _create_batch(
-        key, args.model,
+        key,
+        args.model,
         [{"role": "user", "content": prompt}],
         system=args.system,
         max_tokens=args.max_tokens,

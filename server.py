@@ -24,13 +24,20 @@ _cwd = os.environ.get("HOME", "/tmp")
 # Tool handlers (blocking — run in an executor from the async server)
 # ---------------------------------------------------------------------------
 
-def _handle_terminal(command: str, timeout: int = 120, workdir: str | None = None) -> str:
+
+def _handle_terminal(
+    command: str, timeout: int = 120, workdir: str | None = None
+) -> str:
     global _cwd
     wd = workdir or _cwd
     try:
         r = subprocess.run(
-            command, shell=True, capture_output=True, text=True,
-            timeout=timeout, cwd=wd,
+            command,
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            cwd=wd,
         )
         _cwd = wd
         output = r.stdout
@@ -40,7 +47,9 @@ def _handle_terminal(command: str, timeout: int = 120, workdir: str | None = Non
             output = output[:25_000] + "\n...[truncated]...\n" + output[-25_000:]
         return json.dumps({"output": output, "exit_code": r.returncode})
     except subprocess.TimeoutExpired:
-        return json.dumps({"output": f"Command timed out after {timeout}s", "exit_code": 124})
+        return json.dumps(
+            {"output": f"Command timed out after {timeout}s", "exit_code": 124}
+        )
     except Exception as e:
         return json.dumps({"output": str(e), "exit_code": 1})
 
@@ -52,7 +61,7 @@ def _handle_read_file(path: str, offset: int = 1, limit: int = 500) -> str:
         with open(path) as f:
             lines = f.readlines()
         total = len(lines)
-        selected = lines[offset - 1: offset - 1 + limit]
+        selected = lines[offset - 1 : offset - 1 + limit]
         numbered = "".join(f"{offset + i}|{line}" for i, line in enumerate(selected))
         return json.dumps({"content": numbered, "total_lines": total})
     except Exception as e:
@@ -70,8 +79,9 @@ def _handle_write_file(path: str, content: str) -> str:
         return json.dumps({"error": str(e)})
 
 
-def _handle_search_files(pattern: str, path: str = ".", file_glob: str | None = None,
-                         limit: int = 50) -> str:
+def _handle_search_files(
+    pattern: str, path: str = ".", file_glob: str | None = None, limit: int = 50
+) -> str:
     cmd = ["grep", "-rn", "-m", str(limit)]
     if file_glob:
         cmd += ["--include", file_glob]
@@ -87,6 +97,7 @@ def _handle_search_files(pattern: str, path: str = ".", file_glob: str | None = 
 # MCP server (mcp v2 — MCPServer + Streamable HTTP)
 # ---------------------------------------------------------------------------
 
+
 def create_mcp_server():
     """Create an MCPServer with the tool surface."""
     from mcp.server.mcpserver import MCPServer
@@ -94,10 +105,14 @@ def create_mcp_server():
     mcp = MCPServer("hermes-batch-mcp")
 
     @mcp.tool()
-    async def terminal(command: str, timeout: int = 120, workdir: str | None = None) -> str:
+    async def terminal(
+        command: str, timeout: int = 120, workdir: str | None = None
+    ) -> str:
         """Run a shell command. The working directory persists across calls."""
         loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(None, _handle_terminal, command, timeout, workdir)
+        return await loop.run_in_executor(
+            None, _handle_terminal, command, timeout, workdir
+        )
 
     @mcp.tool()
     async def read_file(path: str, offset: int = 1, limit: int = 500) -> str:
@@ -112,11 +127,14 @@ def create_mcp_server():
         return await loop.run_in_executor(None, _handle_write_file, path, content)
 
     @mcp.tool()
-    async def search_files(pattern: str, path: str = ".", file_glob: str | None = None,
-                           limit: int = 50) -> str:
+    async def search_files(
+        pattern: str, path: str = ".", file_glob: str | None = None, limit: int = 50
+    ) -> str:
         """Search file contents (grep) or find files by name."""
         loop = asyncio.get_event_loop()
-        return await loop.run_in_executor(None, _handle_search_files, pattern, path, file_glob, limit)
+        return await loop.run_in_executor(
+            None, _handle_search_files, pattern, path, file_glob, limit
+        )
 
     return mcp
 
@@ -127,8 +145,6 @@ def run_server(host: str = "127.0.0.1", port: int = 8417):
 
     print(f"MCP tool server listening on http://{host}:{port}/mcp", flush=True)
     print(f"Expose with: cloudflared tunnel --url http://{host}:{port}", flush=True)
-    print(f"Tools: terminal, read_file, write_file, search_files", flush=True)
+    print("Tools: terminal, read_file, write_file, search_files", flush=True)
 
-    asyncio.run(
-        mcp.run_streamable_http_async(host=host, port=port)
-    )
+    asyncio.run(mcp.run_streamable_http_async(host=host, port=port))
