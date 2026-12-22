@@ -38,6 +38,7 @@ def _handle_terminal(
             text=True,
             timeout=timeout,
             cwd=wd,
+            check=False,
         )
         _cwd = wd
         output = r.stdout
@@ -50,7 +51,9 @@ def _handle_terminal(
         return json.dumps(
             {"output": f"Command timed out after {timeout}s", "exit_code": 124}
         )
-    except Exception as e:
+    except (OSError, ValueError) as e:
+        # OSError: missing/unreadable workdir or no shell; ValueError covers
+        # undecodable output (UnicodeDecodeError) and invalid arguments.
         return json.dumps({"output": str(e), "exit_code": 1})
 
 
@@ -64,7 +67,7 @@ def _handle_read_file(path: str, offset: int = 1, limit: int = 500) -> str:
         selected = lines[offset - 1 : offset - 1 + limit]
         numbered = "".join(f"{offset + i}|{line}" for i, line in enumerate(selected))
         return json.dumps({"content": numbered, "total_lines": total})
-    except Exception as e:
+    except (OSError, UnicodeDecodeError) as e:
         return json.dumps({"error": str(e)})
 
 
@@ -75,7 +78,7 @@ def _handle_write_file(path: str, content: str) -> str:
         with open(path, "w") as f:
             f.write(content)
         return json.dumps({"bytes_written": len(content.encode()), "path": path})
-    except Exception as e:
+    except OSError as e:
         return json.dumps({"error": str(e)})
 
 
@@ -85,11 +88,15 @@ def _handle_search_files(
     cmd = ["grep", "-rn", "-m", str(limit)]
     if file_glob:
         cmd += ["--include", file_glob]
-    cmd += [pattern, path]
+    # -e and -- keep a pattern or path that starts with "-" from being read as
+    # a grep option.
+    cmd += ["-e", pattern, "--", path]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
         return json.dumps({"matches": r.stdout[:50_000], "exit_code": r.returncode})
-    except Exception as e:
+    except subprocess.TimeoutExpired:
+        return json.dumps({"error": "search timed out after 30s"})
+    except (OSError, ValueError) as e:
         return json.dumps({"error": str(e)})
 
 

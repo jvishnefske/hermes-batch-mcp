@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from .cli_batch import setup_batch_cli, handle_batch_cli
-from .cli_server import setup_server_cli, handle_server_cli
+from .cli_batch import handle_batch_cli, setup_batch_cli
+from .cli_server import handle_server_cli, setup_server_cli
 
 
 def register(ctx) -> None:
