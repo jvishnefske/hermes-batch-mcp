@@ -5,16 +5,30 @@ on:
     branches: [main]
 permissions:
   contents: read
+env:
+  # Pinned so ruff's default rule set can't change what the gate says
+  # between releases. Bump deliberately.
+  RUFF_VERSION: "0.17.6"
 jobs:
   quality:
     name: lint / format / compile
     runs-on: ubuntu-latest
+    # The repository root is the plugin's Python package (Hermes loads its
+    # __init__.py). Check it out under the importable package name, so the
+    # tools see the package the way Python imports it rather than under the
+    # repository's hyphenated name, which no import statement can spell.
+    defaults:
+      run:
+        working-directory: hermes_batch_mcp
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: hermes_batch_mcp
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install ruff
+      - run: pip install "ruff==${RUFF_VERSION}"
       - run: ruff format --check .
       - run: ruff check .
       - run: python -m compileall -q .
