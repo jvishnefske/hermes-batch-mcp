@@ -16,8 +16,21 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+
+def _initial_cwd() -> str:
+    """The user's home directory ($HOME, else the password database entry).
+
+    Never a shared, world-writable directory such as /tmp: when no home can be
+    found, the server's own working directory is used instead.
+    """
+    try:
+        return str(Path.home())
+    except RuntimeError:
+        return os.getcwd()
+
+
 # Persistent working directory across terminal calls within one session.
-_cwd = os.environ.get("HOME", "/tmp")
+_cwd = _initial_cwd()
 
 
 # ---------------------------------------------------------------------------
