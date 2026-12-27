@@ -1,0 +1,4 @@
+# Test dependencies (plugin.yaml lists the runtime one).
+mcp[server]>=1.0.0
+pytest
+pytest-cov
