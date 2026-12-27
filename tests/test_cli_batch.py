@@ -210,8 +210,9 @@ def test_missing_prompt_exits_with_usage_error(
     api, monkeypatch, capsys, stdin, argv, message
 ):
     monkeypatch.setattr(cli_batch.sys, "stdin", stdin)
+    args = parse(*argv)
     with pytest.raises(SystemExit) as exc:
-        cli_batch.handle_batch_cli(parse(*argv))
+        cli_batch.handle_batch_cli(args)
     assert exc.value.code == 2
     assert message in capsys.readouterr().err
     assert api.requests == []
