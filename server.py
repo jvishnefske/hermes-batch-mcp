@@ -29,8 +29,18 @@ def _initial_cwd() -> str:
         return os.getcwd()
 
 
-# Persistent working directory across terminal calls within one session.
-_cwd = _initial_cwd()
+class _TerminalSession:
+    """The terminal tool's working directory, kept across calls.
+
+    A call that names a ``workdir`` runs there, and once the command has run
+    that directory becomes the default for later calls.
+    """
+
+    def __init__(self, cwd: str) -> None:
+        self.cwd = cwd
+
+
+_session = _TerminalSession(_initial_cwd())
 
 
 # ---------------------------------------------------------------------------
@@ -41,8 +51,7 @@ _cwd = _initial_cwd()
 def _handle_terminal(
     command: str, timeout: int = 120, workdir: str | None = None
 ) -> str:
-    global _cwd
-    wd = workdir or _cwd
+    wd = workdir or _session.cwd
     try:
         r = subprocess.run(
             command,
@@ -53,7 +62,7 @@ def _handle_terminal(
             cwd=wd,
             check=False,
         )
-        _cwd = wd
+        _session.cwd = wd
         output = r.stdout
         if r.stderr:
             output += f"\n[stderr]\n{r.stderr}"
