@@ -11,7 +11,7 @@ from hermes_batch_mcp import server
 
 @pytest.fixture(autouse=True)
 def fresh_cwd(monkeypatch, tmp_path):
-    monkeypatch.setattr(server, "_cwd", str(tmp_path))
+    monkeypatch.setattr(server._session, "cwd", str(tmp_path))
     return tmp_path
 
 
